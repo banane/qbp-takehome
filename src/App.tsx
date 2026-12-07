@@ -1,5 +1,7 @@
 import { AddTransactionForm } from './components/AddTransactionForm'
+import { CategoryFilter } from './components/CategoryFilter'
 import { DayGroup } from './components/DayGroup'
+import { categoriesCleared, selectCategoryFilter } from './store/filtersSlice'
 import { useAppDispatch, useAppSelector } from './store/hooks'
 import { selectVisibleTransactions } from './store/selectors'
 import { transactionDeleted } from './store/transactionsSlice'
@@ -8,6 +10,7 @@ import { groupByDay } from './utils/transactions'
 
 export default function App() {
   const visibleTransactions = useAppSelector(selectVisibleTransactions)
+  const hasActiveFilters = useAppSelector(selectCategoryFilter).length > 0
   const dispatch = useAppDispatch()
   const grouped = groupByDay(visibleTransactions)
 
@@ -22,10 +25,37 @@ export default function App() {
         <p className="subtitle">Recent transactions</p>
       </header>
       <AddTransactionForm />
+      <div className="list-toolbar">
+        <CategoryFilter />
+      </div>
       <main className="app-main">
-        {grouped.map(({ date, transactions: dayTransactions }) => (
-          <DayGroup key={date} date={date} transactions={dayTransactions} onDelete={handleDelete} />
-        ))}
+        {grouped.length === 0 ? (
+          <div className="empty-state">
+            {hasActiveFilters ? (
+              <>
+                <p>No transactions match these filters.</p>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => dispatch(categoriesCleared())}
+                >
+                  Clear filters
+                </button>
+              </>
+            ) : (
+              <p>No transactions yet.</p>
+            )}
+          </div>
+        ) : (
+          grouped.map(({ date, transactions: dayTransactions }) => (
+            <DayGroup
+              key={date}
+              date={date}
+              transactions={dayTransactions}
+              onDelete={handleDelete}
+            />
+          ))
+        )}
       </main>
     </div>
   )
