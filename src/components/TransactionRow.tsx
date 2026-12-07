@@ -11,6 +11,7 @@ export function TransactionRow({ transaction, onDelete }: Props) {
   const { merchant, category, amount } = transaction
   const isCredit = amount > 0
   const amountClass = isCredit ? 'amount-credit' : 'amount-debit'
+  const displayAmount = `${isCredit ? '+' : ''}${formatCurrency(Math.abs(amount))}`
 
   // Deleting is a two-step action: × asks, then the user confirms inline.
   const [isConfirming, setIsConfirming] = useState(false)
@@ -44,11 +45,11 @@ export function TransactionRow({ transaction, onDelete }: Props) {
         <div
           className="confirm-delete"
           role="group"
-          aria-label={`Confirm delete ${merchant}`}
+          aria-label={`Confirm delete of ${displayAmount} transaction at ${merchant}`}
           onKeyDown={handleConfirmKeyDown}
         >
           <span className="confirm-delete-message">
-            Delete <strong>{merchant}</strong>?
+            Delete this <strong>{displayAmount}</strong> transaction at {merchant}?
           </span>
           <div className="confirm-delete-actions">
             <button
@@ -74,17 +75,14 @@ export function TransactionRow({ transaction, onDelete }: Props) {
         <span className="transaction-merchant">{merchant}</span>
         <span className="transaction-category">{category}</span>
       </div>
-      <span className={`transaction-amount ${amountClass}`}>
-        {isCredit ? '+' : ''}
-        {formatCurrency(Math.abs(amount))}
-      </span>
+      <span className={`transaction-amount ${amountClass}`}>{displayAmount}</span>
       <button
         ref={deleteButtonRef}
         type="button"
         className="delete-button"
         onClick={() => setIsConfirming(true)}
-        aria-label={`Delete ${merchant}`}
-        title="Delete"
+        aria-label={`Delete ${displayAmount} transaction at ${merchant}`}
+        title="Delete transaction"
       >
         ×
       </button>
