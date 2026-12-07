@@ -25,3 +25,6 @@ export interface Transaction {
   category: TransactionCategory
   amount: number
 }
+
+// A transaction before the store assigns it an id.
+export type NewTransaction = Omit<Transaction, 'id'>

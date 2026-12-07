@@ -1,36 +1,45 @@
 import { useState, type FormEvent } from 'react'
+import { useAppDispatch } from '../store/hooks'
+import { transactionAdded } from '../store/transactionsSlice'
 import { TRANSACTION_CATEGORIES, type TransactionCategory } from '../types'
 import { todayIsoDate } from '../utils/format'
-
-type Direction = 'debit' | 'credit'
-
-// Raw form values as the user typed them. Amount stays a string until
-// submit so partial input like "12." isn't lost while typing.
-interface Draft {
-  merchant: string
-  category: TransactionCategory | ''
-  direction: Direction
-  amount: string
-  date: string
-}
+import { validateDraft, type Draft, type DraftErrors } from '../utils/validation'
 
 function emptyDraft(): Draft {
   return { merchant: '', category: '', direction: 'debit', amount: '', date: todayIsoDate() }
 }
 
 export function AddTransactionForm() {
+  const dispatch = useAppDispatch()
   const [draft, setDraft] = useState<Draft>(emptyDraft)
-  // Future dates are allowed but flagged. ISO dates compare correctly as strings.
-  // Moves into the validation module (as a non-blocking warning) in a later commit.
-  const isFutureDate = draft.date > todayIsoDate()
+  // Errors only appear after a submit attempt, so the user isn't nagged while typing.
+  const [errors, setErrors] = useState<DraftErrors>({})
+  // Warnings (e.g. future date) are cheap to compute and shown live.
+  const { warnings } = validateDraft(draft)
 
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((prev) => ({ ...prev, [field]: value }))
+    // Clear a field's error as soon as the user edits it.
+    const key: keyof Draft = field
+    if (key !== 'direction') {
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    // Validation and dispatching to the store come in the next commits.
+    const result = validateDraft(draft)
+    if (!result.ok) {
+      setErrors(result.errors)
+      return
+    }
+    dispatch(transactionAdded(result.value))
+    setDraft(emptyDraft())
+    setErrors({})
   }
 
   return (
@@ -45,7 +54,9 @@ export function AddTransactionForm() {
             value={draft.merchant}
             onChange={(e) => update('merchant', e.target.value)}
             placeholder="e.g. Blue Bottle Coffee"
+            aria-invalid={errors.merchant !== undefined}
           />
+          {errors.merchant && <span className="field-error">{errors.merchant}</span>}
         </label>
 
         <label className="field">
@@ -53,6 +64,7 @@ export function AddTransactionForm() {
           <select
             value={draft.category}
             onChange={(e) => update('category', e.target.value as TransactionCategory | '')}
+            aria-invalid={errors.category !== undefined}
           >
             <option value="" disabled>
               Select a category
@@ -63,14 +75,19 @@ export function AddTransactionForm() {
               </option>
             ))}
           </select>
+          {errors.category && <span className="field-error">{errors.category}</span>}
         </label>
 
         <label className="field">
           <span className="field-label">Date</span>
-          <input type="date" value={draft.date} onChange={(e) => update('date', e.target.value)} />
-          {isFutureDate && (
-            <span className="field-warning">This date is in the future. Is that right?</span>
-          )}
+          <input
+            type="date"
+            value={draft.date}
+            onChange={(e) => update('date', e.target.value)}
+            aria-invalid={errors.date !== undefined}
+          />
+          {errors.date && <span className="field-error">{errors.date}</span>}
+          {!errors.date && warnings.date && <span className="field-warning">{warnings.date}</span>}
         </label>
 
         <fieldset className="field direction-toggle">
@@ -103,8 +120,13 @@ export function AddTransactionForm() {
             value={draft.amount}
             onChange={(e) => update('amount', e.target.value)}
             placeholder="0.00"
+            aria-invalid={errors.amount !== undefined}
           />
-          <span className="field-hint">Enter without a sign. Type sets plus or minus.</span>
+          {errors.amount ? (
+            <span className="field-error">{errors.amount}</span>
+          ) : (
+            <span className="field-hint">Enter without a sign. Type sets plus or minus.</span>
+          )}
         </label>
       </div>
 
