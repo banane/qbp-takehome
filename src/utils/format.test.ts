@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatDayHeading, todayIsoDate } from './format'
+import { formatDayHeading, formatSignedCurrency, todayIsoDate } from './format'
 
 describe('todayIsoDate', () => {
   afterEach(() => {
@@ -43,5 +43,29 @@ describe('formatDayHeading', () => {
   it('formats older dates as weekday, month and day', () => {
     vi.setSystemTime(new Date(2026, 11, 7, 12, 0))
     expect(formatDayHeading('2026-12-01')).toBe('Tuesday, Dec 1')
+  })
+})
+
+describe('formatSignedCurrency', () => {
+  it('prefixes credits with +', () => {
+    expect(formatSignedCurrency(2400)).toBe('+$2,400.00')
+  })
+
+  it('shows debits without a sign', () => {
+    expect(formatSignedCurrency(-5.75)).toBe('$5.75')
+  })
+
+  it('shows zero without a sign', () => {
+    expect(formatSignedCurrency(0)).toBe('$0.00')
+  })
+
+  it('does not show "+$0.00" for a floating-point near-zero total', () => {
+    const nearZero = 0.1 + 0.2 - 0.3 // 5.55e-17, not exactly 0
+    expect(nearZero).toBeGreaterThan(0)
+    expect(formatSignedCurrency(nearZero)).toBe('$0.00')
+  })
+
+  it('does not show "+" for a total that rounds down to zero cents', () => {
+    expect(formatSignedCurrency(0.004)).toBe('$0.00')
   })
 })

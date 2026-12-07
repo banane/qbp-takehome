@@ -5,6 +5,14 @@ export function formatCurrency(amount: number): string {
   return amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 }
 
+// Amount with a leading "+" for credits and no sign for debits, matching how
+// the list shows money in vs. out. Rounds to cents first so floating-point
+// leftovers (e.g. 0.1 + 0.2 - 0.3) don't display as "+$0.00".
+export function formatSignedCurrency(amount: number): string {
+  const cents = Math.round(amount * 100)
+  return `${cents > 0 ? '+' : ''}${formatCurrency(Math.abs(cents) / 100)}`
+}
+
 export function formatDayHeading(isoDate: string): string {
   const date = parseIsoDate(isoDate)
   const today = startOfDay(new Date())

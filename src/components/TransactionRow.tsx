@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Transaction } from '../types'
-import { formatCurrency } from '../utils/format'
+import { formatSignedCurrency } from '../utils/format'
 
 interface Props {
   transaction: Transaction
@@ -11,7 +11,7 @@ export function TransactionRow({ transaction, onDelete }: Props) {
   const { merchant, category, amount } = transaction
   const isCredit = amount > 0
   const amountClass = isCredit ? 'amount-credit' : 'amount-debit'
-  const displayAmount = `${isCredit ? '+' : ''}${formatCurrency(Math.abs(amount))}`
+  const displayAmount = formatSignedCurrency(amount)
 
   // Deleting is a two-step action: × asks, then the user confirms inline.
   const [isConfirming, setIsConfirming] = useState(false)
