@@ -8,6 +8,8 @@ Thanks for taking the time. This is a small React + TypeScript app that renders 
 - TypeScript 5
 - Vite 7
 - Prettier
+- Redux Toolkit + react-redux (state management)
+- Vitest + Testing Library (tests)
 
 No UI framework. Feel free to add one if you want, but it isn't required.
 
@@ -30,6 +32,8 @@ The dev server prints a local URL (typically http://localhost:5173).
 - `npm run build` — typecheck and build for production
 - `npm run preview` — preview the production build
 - `npm run typecheck` — run TypeScript in no-emit mode
+- `npm test` — run the test suite once
+- `npm run test:watch` — run tests in watch mode
 - `npm run format` — format the project with Prettier
 - `npm run format:check` — verify formatting without writing
 
@@ -37,25 +41,38 @@ The dev server prints a local URL (typically http://localhost:5173).
 
 ```
 src/
-  App.tsx                    # root component
-  main.tsx                   # React entry point
-  types.ts                   # Category, TransactionCategory, TRANSACTION_CATEGORIES, Transaction
+  App.tsx                    # root component: toolbar, list, empty state
+  App.test.tsx               # UI tests (golden path: add, confirm, search)
+  main.tsx                   # React entry point, wraps App in the Redux Provider
+  types.ts                   # Category, TransactionCategory, TRANSACTION_CATEGORIES, Transaction, NewTransaction
   styles.css                 # global styles
   data/
-    transactions.ts          # seed data — mock transactions for the last 7 days
+    transactions.ts          # seed data — initial state for the store
+  store/
+    index.ts                 # makeStore() + the app store, RootState / AppDispatch types
+    hooks.ts                 # typed useAppSelector / useAppDispatch
+    transactionsSlice.ts     # transactions list: add, delete
+    filtersSlice.ts          # view filters: selected categories, search query
+    selectors.ts             # cross-slice selectors (selectVisibleTransactions)
   components/
+    AddTransactionForm.tsx   # add form with validation and confirmation
+    CategoryFilter.tsx       # multi-select category dropdown
+    SearchInput.tsx          # merchant search with clear button
     DayGroup.tsx             # renders a single day's header + rows
-    TransactionRow.tsx       # renders one transaction
+    TransactionRow.tsx       # renders one transaction, with inline delete confirm
   utils/
     format.ts                # currency + date formatting helpers
-    transactions.ts          # grouping / sorting helpers
+    transactions.ts          # grouping, category filter, merchant search
+    validation.ts            # turns raw form input into a NewTransaction or errors
 ```
+
+Tests (`*.test.ts(x)`) sit next to the code they cover. Domain logic in `utils/` and `store/` is tested directly; `App.test.tsx` drives the real UI against a fresh store.
 
 ## Existing type conventions
 
 - `Transaction.amount` is **signed**: positive = credit (money in), negative = debit (money out). There is no separate `type` field — the sign is the source of truth.
 - `Category` is a const object in `types.ts`. `TransactionCategory` (the union) and `TRANSACTION_CATEGORIES` (the readonly array of every category) are derived from it.
-- The seed data is exported as `readonly Transaction[]` and rendered directly in `App.tsx`. There is no state management yet — that is part of the exercise.
+- The seed data is exported as `readonly Transaction[]` and used as the initial state of the Redux store. State is in memory only, so a page reload resets to the seed.
 
 ---
 
