@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AddTransactionForm } from './components/AddTransactionForm'
 import { CategoryFilter } from './components/CategoryFilter'
 import { DayGroup } from './components/DayGroup'
@@ -13,6 +14,8 @@ export default function App() {
   const hasActiveFilters = useAppSelector(selectCategoryFilter).length > 0
   const dispatch = useAppDispatch()
   const grouped = groupByDay(visibleTransactions)
+  // Shared by the form (confirmation message) and the list (row highlight).
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null)
 
   function handleDelete(transaction: Transaction) {
     dispatch(transactionDeleted(transaction.id))
@@ -24,7 +27,7 @@ export default function App() {
         <h1>Transactions</h1>
         <p className="subtitle">Recent transactions</p>
       </header>
-      <AddTransactionForm />
+      <AddTransactionForm lastAddedId={lastAddedId} onLastAddedIdChange={setLastAddedId} />
       <div className="list-toolbar">
         <CategoryFilter />
       </div>
@@ -52,6 +55,7 @@ export default function App() {
               key={date}
               date={date}
               transactions={dayTransactions}
+              highlightedId={lastAddedId}
               onDelete={handleDelete}
             />
           ))

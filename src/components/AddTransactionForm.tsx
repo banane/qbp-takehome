@@ -4,14 +4,21 @@ import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { selectVisibleTransactions } from '../store/selectors'
 import { selectTransactions, transactionAdded } from '../store/transactionsSlice'
 import { TRANSACTION_CATEGORIES, type TransactionCategory } from '../types'
-import { todayIsoDate } from '../utils/format'
+import { formatDayHeading, formatSignedCurrency, todayIsoDate } from '../utils/format'
 import { validateDraft, type Draft, type DraftErrors } from '../utils/validation'
 
 function emptyDraft(): Draft {
   return { merchant: '', category: '', direction: 'debit', amount: '', date: todayIsoDate() }
 }
 
-export function AddTransactionForm() {
+interface Props {
+  // The transaction most recently added from this form, or null. Owned by App
+  // so the list can highlight the same row.
+  lastAddedId: string | null
+  onLastAddedIdChange: (id: string | null) => void
+}
+
+export function AddTransactionForm({ lastAddedId, onLastAddedIdChange }: Props) {
   const dispatch = useAppDispatch()
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   // Errors only appear after a submit attempt, so the user isn't nagged while typing.
@@ -19,22 +26,18 @@ export function AddTransactionForm() {
   // Warnings (e.g. future date) are cheap to compute and shown live.
   const { warnings } = validateDraft(draft)
 
-  // The id of the transaction just added, so we can tell the user if the
-  // current filters hide it (otherwise it looks like the add failed).
-  // Derived from the visible list, so the notice goes away by itself once the
-  // filters change to include it.
-  const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+  // Confirm the add, or explain that the current filters hide the new row
+  // (otherwise it looks like the add failed). Derived from the store, so it
+  // updates by itself when filters change, and disappears if the row is deleted.
   const allTransactions = useAppSelector(selectTransactions)
   const visibleTransactions = useAppSelector(selectVisibleTransactions)
-  // "Hidden" means it still exists but isn't visible (not that it was deleted).
+  const lastAdded = allTransactions.find((t) => t.id === lastAddedId)
   const isLastAddedHidden =
-    lastAddedId !== null &&
-    allTransactions.some((t) => t.id === lastAddedId) &&
-    !visibleTransactions.some((t) => t.id === lastAddedId)
+    lastAdded !== undefined && !visibleTransactions.some((t) => t.id === lastAdded.id)
 
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((prev) => ({ ...prev, [field]: value }))
-    setLastAddedId(null)
+    onLastAddedIdChange(null)
     // Clear a field's error as soon as the user edits it.
     const key: keyof Draft = field
     if (key !== 'direction') {
@@ -54,7 +57,7 @@ export function AddTransactionForm() {
       return
     }
     const { payload: added } = dispatch(transactionAdded(result.value))
-    setLastAddedId(added.id)
+    onLastAddedIdChange(added.id)
     setDraft(emptyDraft())
     setErrors({})
   }
@@ -149,6 +152,12 @@ export function AddTransactionForm() {
 
       <div className="add-form-actions">
         <div className="add-form-status" role="status">
+          {lastAdded && !isLastAddedHidden && (
+            <span className="add-form-success">
+              ✓ Added <strong>{lastAdded.merchant}</strong> (
+              {formatSignedCurrency(lastAdded.amount)}) to {formatDayHeading(lastAdded.date)}.
+            </span>
+          )}
           {isLastAddedHidden && (
             <>
               Added. It's hidden by your category filter.{' '}

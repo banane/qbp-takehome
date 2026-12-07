@@ -4,10 +4,12 @@ import { formatSignedCurrency } from '../utils/format'
 
 interface Props {
   transaction: Transaction
+  // True for the row just added: it flashes and scrolls into view.
+  isHighlighted: boolean
   onDelete: (transaction: Transaction) => void
 }
 
-export function TransactionRow({ transaction, onDelete }: Props) {
+export function TransactionRow({ transaction, isHighlighted, onDelete }: Props) {
   const { merchant, category, amount } = transaction
   const isCredit = amount > 0
   const amountClass = isCredit ? 'amount-credit' : 'amount-debit'
@@ -18,6 +20,18 @@ export function TransactionRow({ transaction, onDelete }: Props) {
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
   const deleteButtonRef = useRef<HTMLButtonElement>(null)
   const shouldRestoreFocus = useRef(false)
+  const rowRef = useRef<HTMLLIElement>(null)
+
+  // Bring a newly added row into view, e.g. when its date is further down.
+  useEffect(() => {
+    if (!isHighlighted) return
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // Optional call: not every environment (e.g. jsdom in tests) implements it.
+    rowRef.current?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    })
+  }, [isHighlighted])
 
   // Keyboard users land on the safe choice (Cancel) when the prompt opens,
   // and back on × when they cancel.
@@ -70,7 +84,7 @@ export function TransactionRow({ transaction, onDelete }: Props) {
   }
 
   return (
-    <li className="transaction-row">
+    <li ref={rowRef} className={`transaction-row${isHighlighted ? ' transaction-row-new' : ''}`}>
       <div className="transaction-main">
         <span className="transaction-merchant">{merchant}</span>
         <span className="transaction-category">{category}</span>

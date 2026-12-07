@@ -29,6 +29,11 @@ function isoDaysAgo(days: number): string {
   return `${d.getFullYear()}-${month}-${day}`
 }
 
+// The transaction list (as opposed to the form, whose messages also mention merchants).
+function list(): HTMLElement {
+  return screen.getByRole('main')
+}
+
 // The day section a transaction row is rendered in.
 function daySectionOf(element: HTMLElement): HTMLElement {
   const section = element.closest('section')
@@ -45,7 +50,7 @@ describe('adding a transaction', () => {
     await user.type(screen.getByLabelText(/^Amount/), '12.50')
     await user.click(screen.getByRole('button', { name: 'Add transaction' }))
 
-    const merchant = screen.getByText('Test Bakery')
+    const merchant = within(list()).getByText('Test Bakery')
     const today = daySectionOf(merchant)
     expect(within(today).getByRole('heading', { name: 'Today' })).toBeTruthy()
 
@@ -56,6 +61,15 @@ describe('adding a transaction', () => {
     expect(firstRow?.textContent).not.toContain('+')
 
     expect((screen.getByLabelText(/^Merchant/) as HTMLInputElement).value).toBe('')
+
+    // Call-outs: a confirmation message, and the new row is highlighted.
+    expect(screen.getByRole('status').textContent).toBe('✓ Added Test Bakery ($12.50) to Today.')
+    expect(firstRow?.classList.contains('transaction-row-new')).toBe(true)
+
+    // The confirmation clears once the user starts the next transaction.
+    await user.type(screen.getByLabelText(/^Merchant/), 'N')
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(firstRow?.classList.contains('transaction-row-new')).toBe(false)
   })
 
   it('creates a new day group for a date that is not shown yet', async () => {
@@ -72,7 +86,7 @@ describe('adding a transaction', () => {
     await user.type(dateInput, date)
     await user.click(screen.getByRole('button', { name: 'Add transaction' }))
 
-    const section = daySectionOf(screen.getByText('Old Receipt'))
+    const section = daySectionOf(within(list()).getByText('Old Receipt'))
     expect(within(section).getByRole('heading', { name: formatDayHeading(date) })).toBeTruthy()
     expect(section.textContent).toContain('+$40.00')
   })
@@ -100,12 +114,13 @@ describe('adding a transaction', () => {
     await user.type(screen.getByLabelText(/^Amount/), '30')
     await user.click(screen.getByRole('button', { name: 'Add transaction' }))
 
-    expect(screen.queryByText('Hidden Gas Stop')).toBeNull()
+    expect(within(list()).queryByText('Hidden Gas Stop')).toBeNull()
     expect(screen.getByRole('status').textContent).toMatch(/hidden by your category filter/)
 
     await user.click(screen.getByRole('button', { name: 'Show all categories' }))
 
-    expect(screen.getByText('Hidden Gas Stop')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toBe('')
+    expect(within(list()).getByText('Hidden Gas Stop')).toBeTruthy()
+    // Now visible, so the notice turns into the normal confirmation.
+    expect(screen.getByRole('status').textContent).toMatch(/^✓ Added Hidden Gas Stop/)
   })
 })

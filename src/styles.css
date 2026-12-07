@@ -452,3 +452,28 @@ body,
 .empty-state p:last-child {
   margin-bottom: 0;
 }
+
+.add-form-success {
+  color: var(--color-credit);
+}
+
+/* Newly added row: flash pale green, then fade back. */
+.transaction-row-new {
+  animation: row-added 2s ease-out;
+}
+
+@keyframes row-added {
+  from {
+    background: #dcfce7;
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transaction-row-new {
+    animation: none;
+    background: #f0fdf4;
+  }
+}

@@ -5,10 +5,12 @@ import { formatDayHeading, formatSignedCurrency } from '../utils/format'
 interface Props {
   date: string
   transactions: Transaction[]
+  // Id of a row to highlight (the one just added), or null.
+  highlightedId: string | null
   onDelete: (transaction: Transaction) => void
 }
 
-export function DayGroup({ date, transactions, onDelete }: Props) {
+export function DayGroup({ date, transactions, highlightedId, onDelete }: Props) {
   // Net sum of the transactions in this group. With filters active, this
   // reflects the visible rows for the day, not the underlying total.
   const dayTotal = transactions.reduce((sum, t) => sum + t.amount, 0)
@@ -21,7 +23,12 @@ export function DayGroup({ date, transactions, onDelete }: Props) {
       </header>
       <ul className="transaction-list">
         {transactions.map((t) => (
-          <TransactionRow key={t.id} transaction={t} onDelete={onDelete} />
+          <TransactionRow
+            key={t.id}
+            transaction={t}
+            isHighlighted={t.id === highlightedId}
+            onDelete={onDelete}
+          />
         ))}
       </ul>
     </section>
