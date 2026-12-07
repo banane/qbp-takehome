@@ -23,10 +23,13 @@ const transactionsSlice = createSlice({
         return { payload: { ...transaction, id: nanoid() } }
       },
     },
+    transactionDeleted(state, action: PayloadAction<string>) {
+      return state.filter((transaction) => transaction.id !== action.payload)
+    },
   },
 })
 
-export const { transactionAdded } = transactionsSlice.actions
+export const { transactionAdded, transactionDeleted } = transactionsSlice.actions
 
 export const selectTransactions = (state: RootState): readonly Transaction[] => state.transactions
 

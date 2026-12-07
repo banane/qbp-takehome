@@ -262,3 +262,36 @@ body,
 .field [aria-invalid='true'] {
   border-color: #b91c1c;
 }
+
+.delete-button {
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  margin-left: 8px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background: var(--color-bg);
+  color: #b91c1c;
+}
+
+/* On devices with a mouse, only show the button when the row is hovered or
+   focused. Touch devices always see it, since they can't hover. */
+@media (hover: hover) {
+  .delete-button {
+    opacity: 0;
+  }
+
+  .transaction-row:hover .delete-button,
+  .delete-button:focus-visible {
+    opacity: 1;
+  }
+}

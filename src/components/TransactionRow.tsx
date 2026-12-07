@@ -3,9 +3,10 @@ import { formatCurrency } from '../utils/format'
 
 interface Props {
   transaction: Transaction
+  onDelete: (transaction: Transaction) => void
 }
 
-export function TransactionRow({ transaction }: Props) {
+export function TransactionRow({ transaction, onDelete }: Props) {
   const { merchant, category, amount } = transaction
   const isCredit = amount > 0
   const amountClass = isCredit ? 'amount-credit' : 'amount-debit'
@@ -20,6 +21,15 @@ export function TransactionRow({ transaction }: Props) {
         {isCredit ? '+' : ''}
         {formatCurrency(Math.abs(amount))}
       </span>
+      <button
+        type="button"
+        className="delete-button"
+        onClick={() => onDelete(transaction)}
+        aria-label={`Delete ${merchant}`}
+        title="Delete"
+      >
+        ×
+      </button>
     </li>
   )
 }

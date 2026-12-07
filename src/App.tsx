@@ -1,12 +1,18 @@
 import { AddTransactionForm } from './components/AddTransactionForm'
 import { DayGroup } from './components/DayGroup'
-import { useAppSelector } from './store/hooks'
-import { selectTransactions } from './store/transactionsSlice'
+import { useAppDispatch, useAppSelector } from './store/hooks'
+import { selectTransactions, transactionDeleted } from './store/transactionsSlice'
+import type { Transaction } from './types'
 import { groupByDay } from './utils/transactions'
 
 export default function App() {
   const transactions = useAppSelector(selectTransactions)
+  const dispatch = useAppDispatch()
   const grouped = groupByDay(transactions)
+
+  function handleDelete(transaction: Transaction) {
+    dispatch(transactionDeleted(transaction.id))
+  }
 
   return (
     <div className="app">
@@ -17,7 +23,7 @@ export default function App() {
       <AddTransactionForm />
       <main className="app-main">
         {grouped.map(({ date, transactions: dayTransactions }) => (
-          <DayGroup key={date} date={date} transactions={dayTransactions} />
+          <DayGroup key={date} date={date} transactions={dayTransactions} onDelete={handleDelete} />
         ))}
       </main>
     </div>
