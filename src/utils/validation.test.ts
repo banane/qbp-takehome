@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Category } from '../types'
-import { validateDraft, type Draft } from './validation'
+import { parseAmount, validateDraft, type Draft } from './validation'
 
 // Fixed "today" so date rules don't depend on when the tests run.
 const TODAY = '2026-12-07'
@@ -70,17 +70,15 @@ describe('validateDraft', () => {
   })
 
   describe('amount', () => {
-    it.each(['5', '5.7', '5.75', '1000'])('accepts %j', (amount) => {
-      expect(validateDraft(draft({ amount })).ok).toBe(true)
+    it.each(['', 'abc', '0', '0.00', '0.001', '5.755', '1e5', ' ', '.'])('rejects %j', (amount) => {
+      const result = validateDraft(draft({ amount }))
+      expect(!result.ok && result.errors.amount).toMatch(/greater than 0/)
     })
 
-    it.each(['', 'abc', '0', '0.00', '0.001', '5.755', '1e5', '-5', ' '])(
-      'rejects %j',
-      (amount) => {
-        const result = validateDraft(draft({ amount }))
-        expect(!result.ok && result.errors.amount).toBeTruthy()
-      },
-    )
+    it('explains that the toggle sets the sign when a minus is typed', () => {
+      const result = validateDraft(draft({ amount: '-5' }))
+      expect(!result.ok && result.errors.amount).toMatch(/minus sign/)
+    })
   })
 
   describe('date', () => {
@@ -111,4 +109,27 @@ describe('validateDraft', () => {
       'merchant',
     ])
   })
+})
+
+describe('parseAmount', () => {
+  it.each([
+    ['5', 5],
+    ['5.7', 5.7],
+    ['5.75', 5.75],
+    ['1000', 1000],
+    ['1,000', 1000],
+    ['1,000.50', 1000.5],
+    ['12,345,678.90', 12345678.9],
+    ['.50', 0.5],
+    ['  42  ', 42],
+  ])('parses %j as %d', (text, expected) => {
+    expect(parseAmount(text)).toBe(expected)
+  })
+
+  it.each(['', '.', '0', '0.00', '-5', '1,00', '10,00.50', ',100', '5.755', '1e5', 'abc'])(
+    'rejects %j',
+    (text) => {
+      expect(parseAmount(text)).toBeNull()
+    },
+  )
 })
