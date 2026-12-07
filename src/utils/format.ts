@@ -34,3 +34,12 @@ function startOfDay(date: Date): Date {
   copy.setHours(0, 0, 0, 0)
   return copy
 }
+
+// Local-time YYYY-MM-DD, matching the format of `Transaction.date`.
+export function todayIsoDate(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
