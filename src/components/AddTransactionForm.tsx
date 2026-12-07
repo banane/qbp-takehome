@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { categoriesCleared } from '../store/filtersSlice'
+import { filtersCleared } from '../store/filtersSlice'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { selectVisibleTransactions } from '../store/selectors'
 import { selectTransactions, transactionAdded } from '../store/transactionsSlice'
@@ -160,13 +160,13 @@ export function AddTransactionForm({ lastAddedId, onLastAddedIdChange }: Props) 
           )}
           {isLastAddedHidden && (
             <>
-              Added. It's hidden by your category filter.{' '}
+              Added. It's hidden by your current filters.{' '}
               <button
                 type="button"
                 className="button-link"
-                onClick={() => dispatch(categoriesCleared())}
+                onClick={() => dispatch(filtersCleared())}
               >
-                Show all categories
+                Clear filters
               </button>
             </>
           )}

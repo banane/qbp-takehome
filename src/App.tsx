@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { AddTransactionForm } from './components/AddTransactionForm'
 import { CategoryFilter } from './components/CategoryFilter'
 import { DayGroup } from './components/DayGroup'
-import { categoriesCleared, selectCategoryFilter } from './store/filtersSlice'
+import { SearchInput } from './components/SearchInput'
+import { filtersCleared, selectHasActiveFilters } from './store/filtersSlice'
 import { useAppDispatch, useAppSelector } from './store/hooks'
 import { selectVisibleTransactions } from './store/selectors'
 import { transactionDeleted } from './store/transactionsSlice'
@@ -11,7 +12,7 @@ import { groupByDay } from './utils/transactions'
 
 export default function App() {
   const visibleTransactions = useAppSelector(selectVisibleTransactions)
-  const hasActiveFilters = useAppSelector(selectCategoryFilter).length > 0
+  const hasActiveFilters = useAppSelector(selectHasActiveFilters)
   const dispatch = useAppDispatch()
   const grouped = groupByDay(visibleTransactions)
   // Shared by the form (confirmation message) and the list (row highlight).
@@ -30,6 +31,7 @@ export default function App() {
       <AddTransactionForm lastAddedId={lastAddedId} onLastAddedIdChange={setLastAddedId} />
       <div className="list-toolbar">
         <CategoryFilter />
+        <SearchInput />
       </div>
       <main className="app-main">
         {grouped.length === 0 ? (
@@ -40,7 +42,7 @@ export default function App() {
                 <button
                   type="button"
                   className="button-secondary"
-                  onClick={() => dispatch(categoriesCleared())}
+                  onClick={() => dispatch(filtersCleared())}
                 >
                   Clear filters
                 </button>

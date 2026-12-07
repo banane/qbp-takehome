@@ -54,4 +54,7 @@ export const selectCategoryFilter = (state: RootState): readonly TransactionCate
 
 export const selectSearchQuery = (state: RootState): string => state.filters.searchQuery
 
+export const selectHasActiveFilters = (state: RootState): boolean =>
+  state.filters.categories.length > 0 || state.filters.searchQuery.trim() !== ''
+
 export default filtersSlice.reducer

@@ -70,6 +70,12 @@ describe('adding a transaction', () => {
     await user.type(screen.getByLabelText(/^Merchant/), 'N')
     expect(screen.getByRole('status').textContent).toBe('')
     expect(firstRow?.classList.contains('transaction-row-new')).toBe(false)
+
+    // The new transaction is searchable like any other (lowercase, partial).
+    await user.type(screen.getByRole('searchbox', { name: 'Search merchants' }), 'bakery')
+    const rows = within(list()).getAllByRole('listitem')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.textContent).toContain('Test Bakery')
   })
 
   it('creates a new day group for a date that is not shown yet', async () => {
@@ -102,7 +108,7 @@ describe('adding a transaction', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(rowsBefore)
   })
 
-  it('tells the user when the category filter hides the new transaction', async () => {
+  it('tells the user when a filter hides the new transaction', async () => {
     const { user } = renderApp()
 
     await user.click(screen.getByRole('button', { name: /^Categories/ }))
@@ -115,12 +121,93 @@ describe('adding a transaction', () => {
     await user.click(screen.getByRole('button', { name: 'Add transaction' }))
 
     expect(within(list()).queryByText('Hidden Gas Stop')).toBeNull()
-    expect(screen.getByRole('status').textContent).toMatch(/hidden by your category filter/)
+    expect(screen.getByRole('status').textContent).toMatch(/hidden by your current filters/)
 
-    await user.click(screen.getByRole('button', { name: 'Show all categories' }))
+    await user.click(
+      within(screen.getByRole('status')).getByRole('button', { name: 'Clear filters' }),
+    )
 
     expect(within(list()).getByText('Hidden Gas Stop')).toBeTruthy()
     // Now visible, so the notice turns into the normal confirmation.
     expect(screen.getByRole('status').textContent).toMatch(/^✓ Added Hidden Gas Stop/)
+  })
+})
+
+describe('searching by merchant', () => {
+  function searchBox(): HTMLInputElement {
+    return screen.getByRole('searchbox', { name: 'Search merchants' }) as HTMLInputElement
+  }
+
+  function visibleMerchants(): string[] {
+    return Array.from(
+      list().querySelectorAll('.transaction-merchant'),
+      (el) => el.textContent ?? '',
+    ).sort()
+  }
+
+  it('narrows the list as the user types', async () => {
+    const { user } = renderApp()
+
+    await user.type(searchBox(), 'coffee')
+
+    expect(visibleMerchants()).toEqual(['Blue Bottle Coffee'])
+  })
+
+  it('shows a clear button only when there is text, which resets and refocuses', async () => {
+    const { user } = renderApp()
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
+
+    await user.type(searchBox(), 'coffee')
+    await user.click(screen.getByRole('button', { name: 'Clear search' }))
+
+    expect(searchBox().value).toBe('')
+    expect(document.activeElement).toBe(searchBox())
+    expect(visibleMerchants()).toContain('Amazon')
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
+  })
+
+  it('clears the search on Escape', async () => {
+    const { user } = renderApp()
+
+    await user.type(searchBox(), 'coffee{Escape}')
+
+    expect(searchBox().value).toBe('')
+    expect(visibleMerchants()).toContain('Amazon')
+  })
+
+  it('combines with the category filter: rows must match both', async () => {
+    const { user } = renderApp()
+
+    await user.type(searchBox(), 'co')
+    await user.click(screen.getByRole('button', { name: /^Categories/ }))
+    await user.click(screen.getByLabelText('Utilities'))
+    await user.keyboard('{Escape}')
+
+    expect(visibleMerchants()).toEqual(['Comcast'])
+  })
+
+  it('shows an empty state whose "Clear filters" resets search and categories', async () => {
+    const { user } = renderApp()
+
+    await user.click(screen.getByRole('button', { name: /^Categories/ }))
+    await user.click(screen.getByLabelText('Travel'))
+    await user.keyboard('{Escape}')
+    await user.type(searchBox(), 'zzz')
+
+    expect(within(list()).getByText('No transactions match these filters.')).toBeTruthy()
+
+    await user.click(within(list()).getByRole('button', { name: 'Clear filters' }))
+
+    expect(searchBox().value).toBe('')
+    expect(screen.getByRole('button', { name: /^Categories/ }).textContent).toMatch(/All/)
+    expect(visibleMerchants()).toContain('Amazon')
+  })
+
+  it('counts a search on its own as an active filter in the empty state', async () => {
+    const { user } = renderApp()
+
+    await user.type(searchBox(), 'zzz')
+
+    expect(within(list()).getByText('No transactions match these filters.')).toBeTruthy()
   })
 })
