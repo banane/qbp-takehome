@@ -6,10 +6,13 @@ import type { RootState } from './index'
 export interface FiltersState {
   // Selected categories. Empty means "All categories".
   categories: TransactionCategory[]
+  // Free-text merchant search, as typed. Empty means no search.
+  searchQuery: string
 }
 
 const initialState: FiltersState = {
   categories: [],
+  searchQuery: '',
 }
 
 const filtersSlice = createSlice({
@@ -25,12 +28,30 @@ const filtersSlice = createSlice({
     categoriesCleared(state) {
       state.categories = []
     },
+    searchQueryChanged(state, action: PayloadAction<string>) {
+      state.searchQuery = action.payload
+    },
+    searchQueryCleared(state) {
+      state.searchQuery = ''
+    },
+    // Resets everything: categories and search.
+    filtersCleared() {
+      return initialState
+    },
   },
 })
 
-export const { categoryToggled, categoriesCleared } = filtersSlice.actions
+export const {
+  categoryToggled,
+  categoriesCleared,
+  searchQueryChanged,
+  searchQueryCleared,
+  filtersCleared,
+} = filtersSlice.actions
 
 export const selectCategoryFilter = (state: RootState): readonly TransactionCategory[] =>
   state.filters.categories
+
+export const selectSearchQuery = (state: RootState): string => state.filters.searchQuery
 
 export default filtersSlice.reducer

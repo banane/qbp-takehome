@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Category, type Transaction } from '../types'
-import { filterByCategories, groupByDay } from './transactions'
+import { transactions as seedTransactions } from '../data/transactions'
+import { filterByCategories, filterByMerchant, groupByDay } from './transactions'
 
 function tx(overrides: Partial<Transaction> & Pick<Transaction, 'id'>): Transaction {
   return {
@@ -64,5 +65,56 @@ describe('filterByCategories', () => {
 
   it('returns nothing when no transaction matches', () => {
     expect(filterByCategories(transactions, [Category.Income])).toEqual([])
+  })
+})
+
+describe('filterByMerchant', () => {
+  // Searches the real seed data, picking merchants that cover each kind of match.
+  function merchantsMatching(query: string): string[] {
+    return filterByMerchant(seedTransactions, query)
+      .map((t) => t.merchant)
+      .sort()
+  }
+
+  it('matches a full merchant name', () => {
+    expect(merchantsMatching('Amazon')).toEqual(['Amazon'])
+  })
+
+  it('matches part of a name, anywhere in it', () => {
+    expect(merchantsMatching('bottle')).toEqual(['Blue Bottle Coffee'])
+  })
+
+  it('ignores case', () => {
+    expect(merchantsMatching('STARBUCKS')).toEqual(['Starbucks'])
+    expect(merchantsMatching('starbucks')).toEqual(['Starbucks'])
+  })
+
+  it('returns every merchant that contains the text', () => {
+    expect(merchantsMatching('co')).toEqual([
+      'Acme Corp Payroll',
+      'Blue Bottle Coffee',
+      'Comcast',
+      'Costco',
+    ])
+  })
+
+  it('ignores spaces around the query', () => {
+    expect(merchantsMatching('  uber  ')).toEqual(['Uber'])
+  })
+
+  it.each(['', '   '])('returns everything for a blank query (%j)', (query) => {
+    expect(filterByMerchant(seedTransactions, query)).toBe(seedTransactions)
+  })
+
+  it('returns nothing when no merchant matches', () => {
+    expect(merchantsMatching('zzz')).toEqual([])
+  })
+
+  it.each(['(', '[', '.', '*'])('treats %j as plain text, without throwing', (query) => {
+    expect(merchantsMatching(query)).toEqual([])
+  })
+
+  it.each(["joe's", 'joe’s'])('matches a curly apostrophe with %j', (query) => {
+    expect(merchantsMatching(query)).toEqual(['Trader Joe’s'])
   })
 })

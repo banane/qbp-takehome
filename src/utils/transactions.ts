@@ -26,3 +26,23 @@ export function filterByCategories(
   if (categories.length === 0) return transactions
   return transactions.filter((transaction) => categories.includes(transaction.category))
 }
+
+// Lowercase and straighten curly apostrophes, so "joe's" typed on a normal
+// keyboard matches "Trader Joe’s".
+function normalizeForSearch(text: string): string {
+  return text.toLowerCase().replace(/[‘’]/g, "'")
+}
+
+// Case-insensitive substring match on merchant. Plain text, not a regex, so
+// characters like "(" or "." are matched literally. A blank query means
+// "no search", so everything is returned.
+export function filterByMerchant(
+  transactions: readonly Transaction[],
+  query: string,
+): readonly Transaction[] {
+  const needle = normalizeForSearch(query.trim())
+  if (needle === '') return transactions
+  return transactions.filter((transaction) =>
+    normalizeForSearch(transaction.merchant).includes(needle),
+  )
+}
