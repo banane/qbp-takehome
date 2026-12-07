@@ -1,8 +1,10 @@
 import { DayGroup } from './components/DayGroup'
-import { transactions } from './data/transactions'
+import { useAppSelector } from './store/hooks'
+import { selectTransactions } from './store/transactionsSlice'
 import { groupByDay } from './utils/transactions'
 
 export default function App() {
+  const transactions = useAppSelector(selectTransactions)
   const grouped = groupByDay(transactions)
 
   return (
