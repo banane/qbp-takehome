@@ -295,3 +295,51 @@ body,
     opacity: 1;
   }
 }
+
+.transaction-row-confirming {
+  background: #fef2f2;
+}
+
+.confirm-delete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+}
+
+.confirm-delete-message {
+  font-size: 15px;
+}
+
+.confirm-delete-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.button-secondary,
+.button-danger {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button-secondary {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.button-danger {
+  border: 1px solid #b91c1c;
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.button-danger:hover {
+  background: #991b1b;
+}
