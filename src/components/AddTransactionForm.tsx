@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { useAppDispatch } from '../store/hooks'
-import { transactionAdded } from '../store/transactionsSlice'
+import { categoriesCleared } from '../store/filtersSlice'
+import { useAppDispatch, useAppSelector } from '../store/hooks'
+import { selectVisibleTransactions } from '../store/selectors'
+import { selectTransactions, transactionAdded } from '../store/transactionsSlice'
 import { TRANSACTION_CATEGORIES, type TransactionCategory } from '../types'
 import { todayIsoDate } from '../utils/format'
 import { validateDraft, type Draft, type DraftErrors } from '../utils/validation'
@@ -17,8 +19,22 @@ export function AddTransactionForm() {
   // Warnings (e.g. future date) are cheap to compute and shown live.
   const { warnings } = validateDraft(draft)
 
+  // The id of the transaction just added, so we can tell the user if the
+  // current filters hide it (otherwise it looks like the add failed).
+  // Derived from the visible list, so the notice goes away by itself once the
+  // filters change to include it.
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+  const allTransactions = useAppSelector(selectTransactions)
+  const visibleTransactions = useAppSelector(selectVisibleTransactions)
+  // "Hidden" means it still exists but isn't visible (not that it was deleted).
+  const isLastAddedHidden =
+    lastAddedId !== null &&
+    allTransactions.some((t) => t.id === lastAddedId) &&
+    !visibleTransactions.some((t) => t.id === lastAddedId)
+
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((prev) => ({ ...prev, [field]: value }))
+    setLastAddedId(null)
     // Clear a field's error as soon as the user edits it.
     const key: keyof Draft = field
     if (key !== 'direction') {
@@ -37,7 +53,8 @@ export function AddTransactionForm() {
       setErrors(result.errors)
       return
     }
-    dispatch(transactionAdded(result.value))
+    const { payload: added } = dispatch(transactionAdded(result.value))
+    setLastAddedId(added.id)
     setDraft(emptyDraft())
     setErrors({})
   }
@@ -131,6 +148,20 @@ export function AddTransactionForm() {
       </div>
 
       <div className="add-form-actions">
+        <div className="add-form-status" role="status">
+          {isLastAddedHidden && (
+            <>
+              Added. It's hidden by your category filter.{' '}
+              <button
+                type="button"
+                className="button-link"
+                onClick={() => dispatch(categoriesCleared())}
+              >
+                Show all categories
+              </button>
+            </>
+          )}
+        </div>
         <button type="submit" className="button-primary">
           Add transaction
         </button>
